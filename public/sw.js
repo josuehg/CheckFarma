@@ -1,5 +1,5 @@
 // Service worker: guarda la app para abrirla sin internet. Los datos los sincroniza Firestore.
-const V = 'checkfarma-v4';
+const V = 'checkfarma-v5';
 const SHELL = ['./', './index.html', './config.js', './pdf-lib.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './logo-bcd.jpg', './logo-carpe.jpg'];
 const CDN = ['www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL))); self.skipWaiting(); });

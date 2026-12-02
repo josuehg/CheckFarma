@@ -191,6 +191,18 @@ table.t th{font-size:13px;color:var(--mut);font-weight:600;border-top:0}
 .scroll{overflow-x:auto}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-top:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mut);font-size:13px}}
 .hide{display:none!important}
+.cq{position:relative;width:100%;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg);touch-action:none;user-select:none;-webkit-user-select:none}
+.cq.grid{aspect-ratio:4/3;background-color:#fff;background-image:linear-gradient(#e9e2dc 1px,transparent 1px),linear-gradient(90deg,#e9e2dc 1px,transparent 1px);background-size:5% 6.6667%}
+.cq img{display:block;width:100%;height:auto;pointer-events:none}
+.cq .z{position:absolute;border:2px solid var(--zc,#d9620a);background:color-mix(in srgb,var(--zc,#d9620a) 18%,transparent);border-radius:6px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;padding:2px;text-align:center;overflow:hidden}
+.cq .z span{font-size:12px;font-weight:800;line-height:1.1;color:#1f1a17;background:rgb(255 255 255/.85);padding:1px 5px;border-radius:5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cq .z span.num{width:28px;height:28px;font-size:14px;padding:0;background:var(--b);color:#fff;border-radius:50%;display:inline-flex}
+.cq .z.sel{box-shadow:0 0 0 3px var(--b)}
+.cq .z.draft{border-style:dashed}
+.zlist .zr{display:flex;gap:6px;align-items:center;margin-top:6px}
+.zlist .zr .in{flex:1;min-height:40px}
+.zlist .sw{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);flex:none;cursor:pointer}
+.tabs2{display:inline-flex;gap:4px;margin-bottom:8px}
 .rolegrid{display:grid;gap:16px;align-items:start}
 @media(min-width:760px){.rolegrid{grid-template-columns:280px minmax(0,1fr)}}
 .wheel{width:100%;max-width:280px;aspect-ratio:1;display:block;margin:0 auto}
@@ -327,7 +339,7 @@ function buildSeed(){
   let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
   const tpls=starterTemplates();const T=Object.fromEntries(tpls.map(t=>[t.id,t]));
   const sites=[
-    {id:'s-central',name:'Botica Central',addr:'Av. Arequipa 1450',sample:true},
+    {id:'s-central',name:'Botica Central',addr:'Av. Arequipa 1450',sample:true,zones:[{id:'z1',name:'Pisos y entrada',x:4,y:70,w:40,h:24,color:'#d9620a'},{id:'z2',name:'Anaqueles y vitrinas',x:4,y:6,w:56,h:28,color:'#0152a7'},{id:'z3',name:'Almacén',x:64,y:6,w:32,h:56,color:'#1a7f45'},{id:'z4',name:'Baño',x:76,y:70,w:20,h:24,color:'#8e44ad'}]},
     {id:'s-mira',name:'Sucursal Miraflores',addr:'Av. Larco 820',sample:true},
     {id:'s-alm',name:'Almacén principal',addr:'Jr. Huallaga 310',sample:true}];
   const t0=today();const created=new Date(addDays(t0,-21)+'T08:00:00').toISOString();
@@ -588,7 +600,7 @@ const ICON={
  agenda:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
  ajustes:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
  mas:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
-const LBL={limpieza:'Limpieza',inicio:'Inicio',inspecciones:'Inspecciones',acciones:'Acciones',panel:'Panel',plantillas:'Plantillas',agenda:'Agenda',ajustes:'Ajustes',mas:'Más'};
+const LBL={limpieza:'Roles',inicio:'Inicio',inspecciones:'Inspecciones',acciones:'Acciones',panel:'Panel',plantillas:'Plantillas',agenda:'Agenda',ajustes:'Ajustes',mas:'Más'};
 const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 function go(r){S.view=null;S.run=null;S.tdraft=null;closeSheet();if(location.hash.slice(1)!==r)location.hash=r;else{S.route=r;render()}window.scrollTo(0,0)}
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);S.route=ROUTES.includes(h)?h:'inicio';S.view=null;S.run=null;S.tdraft=null;closeSheet();render()});
@@ -620,9 +632,11 @@ function doRender(){
   if(v?.k==='run')h+=vRun();
   else if(v?.k==='report')h+=vReport(v.id);
   else if(v?.k==='tpl')h+=vTplEdit();
+  else if(v?.k==='croquis')h+=vCroquis();
   else h+=({inicio:vHome,limpieza:vRoles,inspecciones:vInsp,acciones:vActions,panel:vPanel,plantillas:vTemplates,agenda:vAgenda,ajustes:vSettings}[S.route]||vHome)();
   m.innerHTML=h;
   if(S.route==='panel'&&!v)drawTrend();
+  if(v?.k==='croquis')bindCroquis();
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{if(S.dirty&&!typing())render()},0));
 
@@ -970,9 +984,42 @@ function sheetSite(id){
   <label class="f" for="st-n">Nombre</label><input class="in" id="st-n" value="${esc(s.name)}">
   <label class="f" for="st-a">Dirección</label><input class="in" id="st-a" value="${esc(s.addr||'')}">
   <label class="f" for="st-r">Responsable (recibe las acciones de esta sede)</label><select class="in" id="st-r"><option value="">Quien inspecciona</option>${peopleOpts(s.respId)}</select>
+  ${s.isNew?'<p class="hint">Después de guardar la sede podrá agregar su croquis y zonas.</p>':`<label class="f">Croquis y zonas</label>${(s.zones||[]).length||s.croquis?croquisBox(s):'<p class="hint" style="margin:0">Sin croquis todavía.</p>'}<div class="acts" style="margin-top:8px"><button class="btn" data-a="cq-open" data-id="${esc(s.id)}">${(s.zones||[]).length||s.croquis?'Editar croquis':'Crear croquis'}</button></div>`}
   <div class="acts"><button class="btn pri" data-a="site-save">Guardar</button>${s.isNew?'':'<button class="btn bad" data-a="site-del">Eliminar</button>'}</div>`);
 }
 
+
+
+/* ---------- Croquis de sede y zonas ---------- */
+const ZCOL=['#d9620a','#0152a7','#1a7f45','#8e44ad','#c0392b','#b97800','#16808a','#5d6d7e'];
+function croquisBox(site,opts={}){
+  const zs=site?.zones||[];const img=site?.croquis?imgSrc(site.croquis):'';
+  const marks=opts.marks||{};const sel=opts.sel;const edit=opts.edit;
+  return `<div class="cq ${img?'':'grid'}" ${edit?'id="cqedit"':''}>${img?`<img src="${esc(img)}" alt="Croquis de ${esc(site.name)}">`:''}
+    ${zs.map((z,i)=>{const m=marks[z.name];return `<div class="z ${sel===i?'sel':''}" data-zi="${i}" style="--zc:${esc(z.color||ZCOL[i%ZCOL.length])};left:${z.x}%;top:${z.y}%;width:${z.w}%;height:${z.h}%">${m!=null?`<span class="num">${m}</span>`:''}<span>${esc(z.name)}</span></div>`}).join('')}
+    ${opts.draft?`<div class="z draft" style="left:${opts.draft.x}%;top:${opts.draft.y}%;width:${opts.draft.w}%;height:${opts.draft.h}%"></div>`:''}</div>`;
+}
+function vCroquis(){
+  const sd=S.cqdraft;if(!sd)return '';
+  let h=`<div class="runhead"><button class="btn sm ghost" data-a="cq-cancel">← Cancelar</button><div class="sp" style="flex:1"></div><button class="btn sm pri" data-a="cq-save">Guardar croquis</button></div>
+  <h1>Croquis de ${esc(sd.name)}</h1><p class="lead">Suba un plano o foto del croquis (o use la cuadrícula en blanco) y dibuje cada zona arrastrando el dedo sobre él.</p>
+  <div class="acts" style="margin:12px 0"><button class="btn" data-a="cq-img">${sd.croquis?'Cambiar imagen':'Subir imagen del croquis'}</button>${sd.croquis?'<button class="btn ghost" data-a="cq-noimg">Usar cuadrícula en blanco</button>':''}</div>
+  <div class="grid2"><div>${croquisBox(sd,{edit:true,sel:S.cqsel,draft:S.cqdrag})}<p class="hint">Arrastre para crear una zona. Toque una zona para seleccionarla.</p></div>
+  <div class="card"><h2>Zonas (${(sd.zones||[]).length})</h2><div class="zlist">${(sd.zones||[]).map((z,i)=>`<div class="zr"><button class="sw" data-a="cq-color" data-i="${i}" style="background:${esc(z.color||ZCOL[i%ZCOL.length])}" aria-label="Cambiar color"></button><input class="in" data-zn="${i}" value="${esc(z.name)}" aria-label="Nombre de la zona ${i+1}" ${S.cqsel===i?'autofocus':''}><button class="icon" data-a="cq-del" data-i="${i}" aria-label="Quitar zona">✕</button></div>`).join('')||'<p class="empty">Aún no hay zonas. Dibuje la primera sobre el croquis.</p>'}</div>
+  <p class="hint">Los nombres de las zonas se pueden usar como actividades de un rol rotativo, y el croquis mostrará qué número le toca a cada zona.</p></div></div>`;
+  return h;
+}
+function bindCroquis(){
+  const box=$('#cqedit');if(!box)return;let st=null;
+  const pos=e=>{const b=box.getBoundingClientRect();return [Math.max(0,Math.min(100,(e.clientX-b.left)/b.width*100)),Math.max(0,Math.min(100,(e.clientY-b.top)/b.height*100))]};
+  box.onpointerdown=e=>{const zi=e.target.closest('[data-zi]');if(zi&&!e.target.closest('.draft')){S.cqsel=+zi.dataset.zi;doRender();return}
+    st=pos(e);box.setPointerCapture(e.pointerId)};
+  box.onpointermove=e=>{if(!st)return;const [x,y]=pos(e);S.cqdrag={x:Math.min(st[0],x),y:Math.min(st[1],y),w:Math.abs(x-st[0]),h:Math.abs(y-st[1])};
+    let d=box.querySelector('.draft');if(!d){d=document.createElement('div');d.className='z draft';box.appendChild(d)}Object.assign(d.style,{left:S.cqdrag.x+'%',top:S.cqdrag.y+'%',width:S.cqdrag.w+'%',height:S.cqdrag.h+'%'})};
+  box.onpointerup=()=>{if(!st)return;st=null;const d=S.cqdrag;S.cqdrag=null;
+    if(d&&d.w>3&&d.h>3){const zs=S.cqdraft.zones=S.cqdraft.zones||[];zs.push({id:'z'+uid(),name:'Zona '+(zs.length+1),x:+d.x.toFixed(2),y:+d.y.toFixed(2),w:+d.w.toFixed(2),h:+d.h.toFixed(2),color:ZCOL[zs.length%ZCOL.length]});S.cqsel=zs.length-1;doRender();setTimeout(()=>{const n=document.querySelector(`[data-zn="${S.cqsel}"]`);n?.focus();n?.select()},30)}
+    else doRender()};
+}
 
 /* ---------- Rol de limpieza rotativo ---------- */
 const RFREQ={daily:'Diaria',weekly:'Semanal',biweekly:'Quincenal',monthly:'Mensual'};
@@ -1016,7 +1063,7 @@ function wheelSVG(r,idx){
 function vRoles(){
   const k=S.rdate||today();const site=S.rsite||'';
   const L=vals(D.roles).filter(r=>r.active!==false&&(!site||r.siteId===site)).sort((a,b)=>siteName(a.siteId).localeCompare(siteName(b.siteId)));
-  let h=`<div class="head"><div><h1>Rol de limpieza</h1><p class="lead">Las tareas rotan entre los puestos numerados en cada periodo</p></div><div class="sp"></div>${isSup()?'<button class="btn pri" data-a="role-new">+ Nuevo rol</button>':''}</div>
+  let h=`<div class="head"><div><h1>Roles rotativos</h1><p class="lead">Limpieza, zonas u otras tareas que rotan entre puestos numerados</p></div><div class="sp"></div>${isSup()?'<button class="btn pri" data-a="role-new">+ Nuevo rol</button>':''}</div>
   <div class="datebar"><button class="btn sm" data-a="rdate" data-d="-1" aria-label="Día anterior">←</button><input type="date" id="rdate" value="${esc(k)}" aria-label="Fecha"><button class="btn sm" data-a="rdate" data-d="1" aria-label="Día siguiente">→</button>${k!==today()?'<button class="btn sm ghost" data-a="rdate" data-d="0">Hoy</button>':''}
   <select id="rsite" aria-label="Sede" style="min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px"><option value="">Todas las sedes</option>${vals(D.sites).map(x=>`<option value="${esc(x.id)}" ${site===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`;
   if(!L.length)return h+`<div class="card"><p class="empty">${vals(D.roles).length?'No hay roles para esta sede.':'Todavía no hay roles de limpieza.'}</p>${isSup()?'<div class="acts"><button class="btn pri" data-a="role-new">Crear el primer rol</button></div>':''}</div>`;
@@ -1026,7 +1073,9 @@ function vRoles(){
     if(pr.off){h+=`<p class="empty">Domingo: este rol no aplica.</p></div>`;continue}
     const asg=roleAssign(r,pr.idx);
     const done=asg.list.filter(o=>o.act&&D.rolechecks[checkId(r,pr,o.p)]).length,need=asg.list.filter(o=>o.act).length;
-    h+=`<div class="rolegrid"><div>${wheelSVG(r,pr.idx)}<p class="hint" style="text-align:center">${esc(periodLabel(r,pr))}</p></div><div>
+    const site=D.sites[r.siteId];const zmatch=(site?.zones||[]).some(z=>r.activities.includes(z.name));const tab=S.rtab?.[r.id]||(zmatch?'cq':'wheel');
+    const marks={};for(const o of asg.list)if(o.act)marks[o.act]=o.p+1;
+    h+=`<div class="rolegrid"><div>${zmatch?`<div class="seg tabs2" role="group"><button data-a="rtab" data-id="${esc(r.id)}" data-v="cq" aria-pressed="${tab==='cq'}">Croquis</button><button data-a="rtab" data-id="${esc(r.id)}" data-v="wheel" aria-pressed="${tab==='wheel'}">Rueda</button></div>`:''}${tab==='cq'&&zmatch?croquisBox(site,{marks}):wheelSVG(r,pr.idx)}<p class="hint" style="text-align:center">${esc(periodLabel(r,pr))}</p></div><div>
       <div class="prog" style="margin:0 0 8px"><i style="width:${need?Math.round(done/need*100):0}%"></i></div><p class="hint" style="margin:0 0 6px">${done} de ${need} tareas hechas</p>
       ${asg.list.map(o=>{const c=D.rolechecks[checkId(r,pr,o.p)];const nm=posName(o.pos);const can=o.act&&(isSup()||o.pos.personId===Store.me);
         return `<div class="rrow ${c?'done':''}"><span class="num">${o.p+1}</span><div class="grow"><div class="t">${o.act?esc(o.act):'Libre este periodo'}</div><div class="s">${nm?esc(nm):'Puesto '+(o.p+1)}</div>${c?`<div class="s">Hecho por ${esc(nameOf(c.by))} · ${esc(fmtDT(c.at))}</div>${(c.photos||[]).length?thumbs(c.photos):''}${can?`<div><button class="btn sm ghost" data-a="rphoto" data-id="${esc(checkId(r,pr,o.p))}" style="padding-left:0">+ Foto</button><button class="btn sm ghost" data-a="rundo" data-id="${esc(checkId(r,pr,o.p))}">Deshacer</button></div>`:''}`:''}</div>
@@ -1055,7 +1104,7 @@ function sheetRole(id,keep){
     positions:[1,2,3,4].map(()=>({personId:null,label:''})),activities:DEF_ACTS.slice(0,4),active:true,isNew:true};S.rdraft=r}
   const r=S.rdraft;
   openSheet(`<div class="sh"><h2>${r.isNew?'Nuevo rol de limpieza':'Editar rol'}</h2><button class="icon" data-a="close" aria-label="Cerrar">✕</button></div>
-  <label class="f" for="r-n">Nombre</label><input class="in" id="r-n" data-rd="name" value="${esc(r.name)}">
+  <label class="f" for="r-n">Nombre</label><input class="in" id="r-n" placeholder="Ej.: Rol de limpieza, Rol de zonas" data-rd="name" value="${esc(r.name)}">
   <label class="f" for="r-s">Sede</label><select class="in" id="r-s" data-rd="siteId">${vals(D.sites).map(x=>`<option value="${esc(x.id)}" ${r.siteId===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
   <label class="f">Cada cuánto rota</label><div class="seg" role="group">${Object.entries(RFREQ).map(([k2,l])=>`<button data-a="rfreq" data-id="${k2}" aria-pressed="${r.freq===k2}">${l}</button>`).join('')}</div>
   ${r.freq==='daily'?`<label class="chk"><input type="checkbox" data-rd="skipSun" ${r.skipSun?'checked':''}> No contar los domingos</label>`:''}
@@ -1064,7 +1113,8 @@ function sheetRole(id,keep){
   <label class="f">Puestos (${r.positions.length})</label>
   ${r.positions.map((x,i)=>`<div class="posrow"><span class="num">${i+1}</span><select class="in" data-rpp="${i}" aria-label="Persona del puesto ${i+1}"><option value="">Sin usuario</option>${peopleOpts(x.personId)}</select><input class="in" data-rpl="${i}" value="${esc(x.label||'')}" placeholder="Nombre (opcional)" ${x.personId?'disabled':''} aria-label="Nombre del puesto ${i+1}"></div>`).join('')}
   <div class="acts" style="margin-top:8px"><button class="btn sm" data-a="rpos" data-d="-1" ${r.positions.length<=1?'disabled':''}>− Quitar puesto</button><button class="btn sm" data-a="rpos" data-d="1" ${r.positions.length>=12?'disabled':''}>+ Agregar puesto</button></div>
-  <label class="f">Actividades (${r.activities.length})</label>
+  ${(D.sites[r.siteId]?.zones||[]).length?`<div class="banner ok" style="margin:14px 0 0">Esta sede tiene ${D.sites[r.siteId].zones.length} zona(s) en su croquis. <button class="btn sm" data-a="rzones" style="margin-left:6px">Usar las zonas como actividades</button></div>`:`<p class="hint">Si dibuja el croquis de la sede (Ajustes → Sedes), podrá rotar zonas y verlas en el plano.</p>`}
+  <label class="f">Actividades o zonas (${r.activities.length})</label>
   ${r.activities.map((a,i)=>`<div class="actrow"><input class="in" data-ra="${i}" value="${esc(a)}" aria-label="Actividad ${i+1}"><button class="icon" data-a="ract-mv" data-i="${i}" data-d="-1" aria-label="Subir">↑</button><button class="icon" data-a="ract-mv" data-i="${i}" data-d="1" aria-label="Bajar">↓</button><button class="icon" data-a="ract-del" data-i="${i}" aria-label="Quitar">✕</button></div>`).join('')}
   <button class="btn sm" data-a="ract-add" style="margin-top:8px">+ Actividad</button>
   <p class="hint">${r.positions.length>r.activities.length?`Hay más puestos que actividades: cada periodo ${r.positions.length-r.activities.length} puesto(s) quedan libres.`:r.positions.length<r.activities.length?`Hay más actividades que puestos: cada periodo ${r.activities.length-r.positions.length} actividad(es) quedan sin asignar.`:'Mismo número de puestos y actividades: cada uno hace una tarea distinta.'}</p>
@@ -1102,15 +1152,16 @@ function sheetText(title,text){openSheet(`<div class="sh"><h2>${esc(title)}</h2>
 
 /* ---------- fotos ---------- */
 let photoCb=null;
-function pickPhoto(cb){photoCb=cb;const f=$('#filePick');f.value='';f.click()}
+let photoMax=1280;
+function pickPhoto(cb,opt={}){photoCb=cb;photoMax=opt.max||1280;const f=$('#filePick');if(opt.gallery)f.removeAttribute('capture');else f.setAttribute('capture','environment');f.value='';f.click()}
 $('#filePick').addEventListener('change',async e=>{const file=e.target.files[0];if(!file||!photoCb)return;const cb=photoCb;photoCb=null;
-  try{toast('Procesando foto…');const p=await storeImage(file,1280);cb(p)}catch(err){toast('No se pudo leer la foto.')}});
+  try{toast('Procesando foto…');const p=await storeImage(file,photoMax);cb(p)}catch(err){toast('No se pudo leer la foto.')}});
 function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{res(im);URL.revokeObjectURL(u)};im.onerror=rej;im.src=u})}
 async function storeImage(file,maxSide){
   const im=await loadImg(file);
-  if(Store.mode==='fb'){const sc=Math.min(1,1024/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-    let data=c.toDataURL('image/jpeg',.62);if(data.length>900000)data=c.toDataURL('image/jpeg',.4);const pid='p'+uid();photoCache[pid]=data;
-    FB.FS.setDoc(FB.FS.doc(FB.db,'photos',pid),{data,by:Store.me,at:new Date().toISOString()}).catch(fbErr);return {pid}}const big=Store.assets?maxSide:640;const sc=Math.min(1,big/Math.max(im.width,im.height));
+  if(Store.mode==='fb'){const sc=Math.min(1,(maxSide>1280?maxSide:1024)/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    let data=c.toDataURL('image/jpeg',.62);if(data.length>900000)data=c.toDataURL('image/jpeg',.45);if(data.length>900000)data=c.toDataURL('image/jpeg',.3);const pid='p'+uid();photoCache[pid]=data;
+    FB.FS.setDoc(FB.FS.doc(FB.db,'photos',pid),{data,by:Store.me,at:new Date().toISOString()}).catch(fbErr);return {pid}}const big=Store.assets?maxSide:(maxSide>1280?1100:640);const sc=Math.min(1,big/Math.max(im.width,im.height));
   const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
   if(Store.assets){const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.78));try{const up=await Store.assets.upload(blob);return {asset:up.id}}catch(e){}}
   return {data:c.toDataURL('image/jpeg',.55)};
@@ -1260,12 +1311,22 @@ document.addEventListener('click',async e=>{
     if(!r.activities.length){toast('Agregue al menos una actividad.');break}if(!r.start){toast('Elija la fecha de inicio.');break}
     const o={...r};delete o.isNew;o.updatedAt=new Date().toISOString();o.positions=o.positions.map(x=>({personId:x.personId||null,label:x.personId?'':(x.label||'').trim()}));closeSheet();await Store.put('roles',o.id,o);toast('Rol guardado.');break}
   case 'role-del':{if(el.dataset.c!=='1'){el.dataset.c='1';el.textContent='¿Seguro? Toque otra vez';break}closeSheet();await Store.del('roles',S.rdraft.id);toast('Rol eliminado.');break}
+  case 'rzones':{const zs=D.sites[S.rdraft.siteId]?.zones||[];S.rdraft.activities=zs.map(z=>z.name);if(/limpieza/i.test(S.rdraft.name||'')||!S.rdraft.name)S.rdraft.name='Rol de zonas';sheetRole(null,true);break}
+  case 'rtab':S.rtab={...(S.rtab||{}),[id]:el.dataset.v};render();break;
+  case 'cq-open':{const st=D.sites[id];if(!st)break;closeSheet();S.cqdraft=clone(st);S.cqsel=null;S.view={k:'croquis'};render();window.scrollTo(0,0);break}
+  case 'cq-cancel':S.cqdraft=null;S.view=null;render();break;
+  case 'cq-save':{const o=clone(S.cqdraft);o.zones=(o.zones||[]).map(z=>({...z,name:(z.name||'').trim()||'Zona'}));const names=o.zones.map(z=>z.name);if(new Set(names).size!==names.length){toast('Hay zonas con el mismo nombre: cámbielos para distinguirlas.');break}
+    S.cqdraft=null;S.view=null;await Store.put('sites',o.id,o);toast('Croquis guardado.');break}
+  case 'cq-img':pickPhoto(p=>{S.cqdraft.croquis=p;render()},{gallery:true,max:1600});break;
+  case 'cq-noimg':delete S.cqdraft.croquis;render();break;
+  case 'cq-del':S.cqdraft.zones.splice(+el.dataset.i,1);S.cqsel=null;render();break;
+  case 'cq-color':{const z=S.cqdraft.zones[+el.dataset.i];const i=ZCOL.indexOf(z.color);z.color=ZCOL[(i+1)%ZCOL.length];render();break}
   case 'rdone':await markRole(id,+el.dataset.p,el.dataset.k);break;
   case 'rundo':await Store.del('rolechecks',id);toast('Se deshizo la marca.');break;
   case 'rphoto':pickPhoto(async p=>{const c=D.rolechecks[id];if(!c)return;await Store.put('rolechecks',id,{...c,photos:[...(c.photos||[]),p]})});break;
   case 'rdate':{const d=+el.dataset.d;S.rdate=d===0?today():addDays(S.rdate||today(),d);render();break}
   case 'logo-reset':{const n={...D.settings};delete n.logo;await Store.put('settings','x',n);break}
-  case 'logo':pickPhoto(async p=>{await Store.put('settings','x',{...D.settings,logo:p})});break;
+  case 'logo':pickPhoto(async p=>{await Store.put('settings','x',{...D.settings,logo:p})},{gallery:true});break;
   case 'site-new':sheetSite(null);break;
   case 'site-edit':sheetSite(id);break;
   case 'site-save':{const s=S.sitedraft;s.name=$('#st-n').value.trim();s.addr=$('#st-a').value.trim();s.respId=$('#st-r').value||null;if(!s.name){toast('Ponga un nombre a la sede.');break}delete s.isNew;closeSheet();await Store.put('sites',s.id,s);break}
@@ -1281,6 +1342,7 @@ document.addEventListener('click',async e=>{
 $('#jsonPick').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;
   try{const j=JSON.parse(await file.text());if(!j.templates)throw 0;toast('Restaurando…');for(const c of COLS)for(const x of vals(j[c]))await Store.put(c,x.id,x);if(j.settings)await Store.put('settings','x',j.settings);toast('Copia restaurada.')}catch(err){toast('El archivo no es una copia válida.')}});
 document.addEventListener('input',e=>{const el=e.target;
+  if(el.dataset.zn!==undefined&&S.cqdraft){S.cqdraft.zones[+el.dataset.zn].name=el.value;const lab=document.querySelector(`#cqedit [data-zi="${el.dataset.zn}"] span:last-child`);if(lab)lab.textContent=el.value;return}
   if(S.rdraft&&el.closest('#ovl')){if(el.dataset.rd&&el.type!=='checkbox'&&el.tagName!=='SELECT'){S.rdraft[el.dataset.rd]=el.value;return}if(el.dataset.rpl!==undefined){S.rdraft.positions[+el.dataset.rpl].label=el.value;return}if(el.dataset.ra!==undefined){S.rdraft.activities[+el.dataset.ra]=el.value;return}}
   if(el.dataset.ans&&S.run){setAns(el.dataset.ans,{v:el.type==='number'?(el.value===''?null:+el.value):el.value});return}
   if(el.dataset.note&&S.run){setAns(el.dataset.note,{note:el.value});return}
@@ -1290,7 +1352,7 @@ document.addEventListener('input',e=>{const el=e.target;
   if(el.dataset.ff==='q'){S.f.q=el.value;clearTimeout(S.qt);S.qt=setTimeout(()=>{const p=el.selectionStart;doRender();const n=$('[data-ff=q]');if(n){n.focus();n.setSelectionRange(p,p)}},250)}
 });
 document.addEventListener('change',async e=>{const el=e.target;
-  if(S.rdraft&&el.closest('#ovl')){if(el.dataset.rd){S.rdraft[el.dataset.rd]=el.type==='checkbox'?el.checked:el.value;if(el.dataset.rd==='start')S.rdraft.start=el.value;return}if(el.dataset.rpp!==undefined){const i=+el.dataset.rpp;S.rdraft.positions[i].personId=el.value||null;sheetRole(null,true);return}}
+  if(S.rdraft&&el.closest('#ovl')){if(el.dataset.rd){S.rdraft[el.dataset.rd]=el.type==='checkbox'?el.checked:el.value;if(el.dataset.rd==='siteId'||el.dataset.rd==='skipSun')sheetRole(null,true);return}if(el.dataset.rpp!==undefined){const i=+el.dataset.rpp;S.rdraft.positions[i].personId=el.value||null;sheetRole(null,true);return}}
   if(el.id==='rdate'){S.rdate=el.value||today();render();return}
   if(el.id==='rsite'){S.rsite=el.value;render();return}
   if(el.dataset.ans&&S.run&&el.type==='number'){render();return}
