@@ -52,6 +52,14 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
+    // Rol de limpieza rotativo: lo configuran supervisores; cada uno marca sus tareas hechas.
+    match /roles/{id} { allow read: if active(); allow write: if sup(); }
+    match /rolechecks/{id} {
+      allow read: if active();
+      allow create, update: if active() && request.resource.data.by == request.auth.uid;
+      allow delete: if sup() || (active() && resource.data.by == request.auth.uid);
+    }
+
     // Fotos (guardadas como imagen comprimida dentro de Firestore para que funcionen sin internet).
     match /photos/{id} {
       allow read: if active();
